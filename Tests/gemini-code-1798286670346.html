@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вартові Галактики — Тест FPV, зв'язку та АКБ (30 питань)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --accent: #38bdf8;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --ok: #22c55e;
+    --bad: #ef4444;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  .wrap { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px; margin-bottom: 16px;
+  }
+  h1, h2 { margin: 0 0 12px; color: var(--accent); }
+  .muted { color: var(--muted); font-size: 0.95rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  input {
+    width: 100%; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  }
+  button {
+    background: var(--accent); color: #062033; border: 0; border-radius: 8px;
+    padding: 11px 18px; font-weight: 700; cursor: pointer;
+  }
+  button.secondary { background: #334155; color: var(--text); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .opt {
+    display: block; width: 100%; text-align: left; margin: 8px 0;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; font-weight: 500;
+  }
+  .opt.active { border-color: var(--accent); outline: 2px solid rgba(56,189,248,0.35); }
+  .bar { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; margin: 10px 0 18px; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .25s; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .bad { color: var(--bad); font-weight: 700; }
+  .hidden { display: none; }
+  @media print {
+    body { background: #fff; color: #000; }
+    .card { background: #fff; border-color: #999; }
+    button, .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="regBox">
+    <h1>Вартові Галактики (ВОС 219)</h1>
+    <p class="muted">Перевірочний тест за матеріалами протоколу (адаптовано до методики школи). 30 питань, по 2 бали.</p>
+    <div class="grid">
+      <div><label>Позивний / ПІБ</label><input id="cadetName" placeholder="Наприклад: Тесла / Іваненко І.І."></div>
+      <div><label>№ Групи / Підрозділ</label><input id="cadetGroup" placeholder="Наприклад: Група-12"></div>
+    </div>
+    <button id="startBtn">Розпочати тест</button>
+  </div>
+
+  <div class="card hidden" id="quizBox">
+    <div class="muted" id="metaLine"></div>
+    <div class="bar"><div id="progFill" style="width:0%"></div></div>
+    <h2 id="qTopic"></h2>
+    <p id="qText" style="font-size:1.1rem;font-weight:600;"></p>
+    <div id="optsBox"></div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button id="nextBtn" disabled>Далі</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="resBox">
+    <h2>Протокол результатів</h2>
+    <div id="summaryBox"></div>
+    <table>
+      <thead><tr><th>#</th><th>Тема</th><th>Питання</th><th>Відповідь курсанта</th><th>Бали</th></tr></thead>
+      <tbody id="resRows"></tbody>
+    </table>
+    <div class="no-print" style="display:flex;gap:10px;margin-top:16px;">
+      <button onclick="window.print()">Друк / PDF (А4)</button>
+      <button class="secondary" id="restartBtn">Нова спроба</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  { t:"ELRS / Апаратура", q:"Як за допомогою пульта поміняти місцями тумблери SF (AUX4) та SD (AUX3)?", a:"MDL → Mixes → CH7 змінити на SF, CH8 змінити на SD", d:["SYS → Hardware → Swap","MDL → Inputs → CH7/CH8","RF Freq → Remap AUX"], note:"Перевірити також відповідність каналів у вкладці Receiver Betaflight." },
+  { t:"АКБ", q:"Чи бажано одночасно заряджати дві батареї 6S2P 8000 mAh Li-ion струмом 4 А від БЖ 100 Вт?", a:"Ні, ризик перевантаження БЖ та порушення правил безпеки", d:["Так, це стандартний режим","Так, якщо увімкнути паралельну плату","Лише у режимі Storage"], note:"У школі діють правила: Li-ion 0.5C до 4.10 В, без паралельних плат заряджання." },
+  { t:"Відеозв'язок", q:"Де коректно налаштовується таблиця та потужність VTX у Betaflight?", a:"У вкладці Відеопередавач (VTX) / VTX Tables", d:["Виключно через CLI -> VTX","У вкладці Приймач","Автоматично без конфігурації"], note:"У вхідному протоколі було спрощене формулювання 'CLI -> VTX'." },
+  { t:"АКБ", q:"Який базовий C-rate заряджання Li-ion застосовується за правилами школи?", a:"0.5C (до 4.10 В на банку)", d:["2C до 4.35 В","1C до 4.20 В з розрядом до 2.2 В","Максимальний струм БЖ"], note:"Розряд Li-ion — до 3.0 В." },
+  { t:"Діагностика", q:"Якщо при зльоті дрон перевертається, що НЕ вирішить проблему?", a:"Перевірка наявності картинки в окулярах сама по собі", d:["Перевірка напрямку моторів","Перевірка орієнтації FC","Перевірка правильності встановлення пропелерів"], note:"Перевертання — це фізика/орієнтація/мотори/пропи." },
+  { t:"ELRS", q:"Яким інструментом оновлюють/збирають прошивку ELRS Rx?", a:"ExpressLRS Configurator", d:["BLHeliSuite32 лише","QGroundControl","INAV Configurator"], note:"Для локальних збірок за потреби використовується вихідний код із папки src." },
+  { t:"Зв'язок", q:"Для чого застосовують виносні антени?", a:"Для винесення точки прийому/передачі та покращення радіогоризонту", d:["Лише для живлення АКБ","Лише для запису DVR","Для зменшення затримки OSD"], note:"У протоколі зазначено 'Усі варіанти' — уточнити під конкретний комплект." },
+  { t:"ESC", q:"Чим обслуговують/перевіряють прошивку 8-бітного ESC?", a:"ESC Configurator / BLHeli_S інструментарій", d:["ELRS Configurator","EdgeTX Companion","DJI Assistant 2"], note:"Уточнювати цільову платформу перед флешем." },
+  { t:"Прошивки", q:"З яким елементом дрона працює прошивка типу Betaflight / MILBETA?", a:"Польотний контролер (FC)", d:["Камера","Антена 5.8 ГГц","Балансувальний роз'єм"], note:"FC керує стабілізацією та міксами." },
+  { t:"АКБ", q:"Якщо на зарядному підключено лише балансир 4S без силового роз'єму, що відбудеться?", a:"Повноцінне заряджання не відбудеться / помилка з'єднання", d:["Зарядиться удвічі швидше","Перейде в LiHV автоматично","Увімкнеться режим ретранслятора"], note:"Силовий ланцюг обов'язковий." },
+  { t:"Апаратура", q:"Яке положення тумблерів за замовчуванням відповідає вимкненій функції / мінімуму?", a:"Від себе (верхнє / мінімальне значення)", d:["На себе","Середнє положення","Залежить від погоди"], note:"Завжди перевіряти disarm перед подачею живлення." },
+  { t:"ELRS", q:"Яку схему передачі каналів найчастіше використовують у Betaflight/EdgeTX?", a:"AETR", d:["RGBA","CMYK","HTTP"], note:"Звіряти з вкладкою Receiver." },
+  { t:"ELRS", q:"Чи можна забіндити приймач і передавач різних частотних діапазонів?", a:"Ні, частоти мають збігатися", d:["Так, через кабель USB","Так, зміною яскравості екрана","Лише вночі"], note:"900 МГц та 2.4 ГГц не сумісні напряму." },
+  { t:"ELRS", q:"Якщо при бінді по фразі немає з'єднання і Rx швидко миготить, що це?", a:"Ймовірно режим Wi-Fi або невідповідність фрази/налаштувань", d:["Повна справність і зв'язок","Розряджений пульт на 100%","Готовність до автономного польоту"], note:"Перепідключити живлення та перевірити binding phrase." },
+  { t:"ELRS", q:"Скрипт ExpressLRS не завантажується на пульті — що перевірити першим?", a:"Чи обрано коректний радіомодуль у налаштуваннях моделі", d:["Тиск у шинах","Версію браузера","Формат картки SD окулярів"], note:"У RadioMaster Boxer Hardware/модулі перевіряти уважно." },
+  { t:"Ретрансляція", q:"Що НЕ є обов'язковою дією під час роботи з виносною антеною (без ретранслятора)?", a:"Підйом ретранслятора (якщо він не задіяний у схемі)", d:["Перевірка кабелю та роз'ємів","Напрямок на сектор роботи","Контроль живлення"], note:"У комплексах з ретранслятором дотримуватися порядку ввімкнення." },
+  { t:"АКБ", q:"Який принцип вибору струму заряджання для різних збірок АКБ?", a:"Залежить від ємності та хімії кожної батареї (C-rate)", d:["Завжди однаковий для всіх","Лише максимальний","Без контролю напруги"], note:"LiPo/LiHV: 1C до 4.20 В; розряд до 3.5 В; зберігання 3.80–3.85 В." },
+  { t:"Пілотування", q:"Яка дія небезпечна при польоті в обмеженому просторі?", a:"Різкі/неконтрольовані маневри по roll без запасу висоти", d:["Плавний контроль газу","Контроль дистанції до перешкод","Готовність до disarm"], note:"Обмежений простір вимагає мінімізації маятникових рухів." },
+  { t:"ELRS", q:"Чи гарантується з'єднання Rx та Tx при несумісних версіях/протоколах?", a:"Ні, потрібна сумісність версій/протоколу", d:["Так, завжди","Лише при вимкненій телеметрії","Лише на 5G"], note:"Перевіряти мажорну версію та налаштування." },
+  { t:"Відеозв'язок", q:"Який режим обрати на окулярах/шоломі для аналогового входу з виносної антени?", a:"AV Input", d:["HDMI Out","USB Storage","Gyro Cal"], note:"На Skyzone перевіряти відповідний вхід/скрол." },
+  { t:"Betaflight", q:"Де у Betaflight Configurator дивляться причини заборони армування?", a:"Arming Disable Flags (вкладка Setup / налаштування)", d:["Blackbox Logs","CLI -> reboot","Motors слайдер"], note:"Прапорці одразу показують блокуючий фактор." },
+  { t:"ELRS", q:"Який Baudrate зазвичай використовують для стабільного зв'язку з зовнішнім модулем?", a:"115K / 400K залежно від конфігурації (у протоколі — 115K)", d:["1200 бод","10 Гбіт/с","0 бод"], note:"Звіряти з рекомендаціями модуля." },
+  { t:"Crossfire", q:"Де зазвичай відкривають налаштування TBS Crossfire на апаратурі?", a:"У меню скриптів / TBS Agent Lite", d:["У налаштуваннях будильника","У файловому менеджері ПК","У меню камери"], note:"Перевірити зв'язок CRSF." },
+  { t:"Наземка", q:"Як покращити радіо/відеозв'язок на дистанції без підняття потужності VTX?", a:"Підняти висоту польоту / покращити пряму видимість (LoS)", d:["Закрити антену металом","Зменшити напругу АКБ","Вимкнути телеметрію"], note:"Радіогоризонт критично залежить від висоти." },
+  { t:"Залізо", q:"Чи сумісні FC та ESC різних виробників?", a:"Так, за умови правильної комутації та напруг", d:["Ні, ніколи","Лише в межах одного кольору","Лише на 1S"], note:"Перевіряти розпіновку та BEC." },
+  { t:"ELRS", q:"З якими елементами працює радіолінк ELRS?", a:"Передавач (Tx) та приймач (Rx)", d:["Лише пропелери","Лише рама","Лише термоусадка"], note:"Синхронізація лінку між Tx і Rx." },
+  { t:"Мотори", q:"Де ще, окрім вкладки Motors у Betaflight, можна змінити напрям обертання?", a:"У конфігураторі ESC / прошивці регулятора", d:["У налаштуваннях яскравості","У вкладці GPS","У файлі шрифту OSD"], note:"Перевіряти після будь-якого ремонту." },
+  { t:"Ретрансляція", q:"Основне завдання ретранслятора в системі керування/зв'язку?", a:"Розширення радіогоризонту та обхід перешкод", d:["Охолодження моторів","Заряджання LiPo","Балансування пропелерів"], note:"Дотримуватися послідовності ввімкнення комплексу." },
+  { t:"Backpack", q:"З якими елементами працює функціонал Backpack?", a:"Модулі зв'язку/відеоприймачі з підтримкою Backpack (не FC)", d:["Лише FC","Лише рама карбонова","Лише кріплення батареї"], note:"Виправлено помилку 0/2 з вхідного протоколу." },
+  { t:"Апаратура", q:"Скільки каналів підтримує апаратура класу RadioMaster TX12?", a:"До 16 каналів", d:["2 канали","4 канали","64 канали"], note:"Залежить від протоколу та конфігурації моделі." }
+];
+
+let state = { name:"", group:"", order:[], idx:0, answers:[] };
+const shuffle = arr => {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+document.getElementById("startBtn").onclick = () => {
+  state.name = document.getElementById("cadetName").value.trim() || "Курсант";
+  state.group = document.getElementById("cadetGroup").value.trim() || "Без групи";
+  state.order = QUESTIONS.map((q, i) => {
+    const opts = shuffle([
+      { text: q.a, ok: true, dk: false },
+      ...q.d.map(x => ({ text: x, ok: false, dk: false })),
+      { text: "Не знаю", ok: false, dk: true }
+    ]);
+    return { qi: i, opts, picked: null };
+  });
+  state.idx = 0;
+  document.getElementById("regBox").classList.add("hidden");
+  document.getElementById("resBox").classList.add("hidden");
+  document.getElementById("quizBox").classList.remove("hidden");
+  renderQ();
+};
+
+function renderQ() {
+  const item = state.order[state.idx];
+  const q = QUESTIONS[item.qi];
+  document.getElementById("metaLine").textContent = `${state.name} (${state.group}) • Питання ${state.idx + 1} з ${state.order.length}`;
+  document.getElementById("progFill").style.width = `${((state.idx + 1) / state.order.length) * 100}%`;
+  document.getElementById("qTopic").textContent = q.t;
+  document.getElementById("qText").textContent = q.q;
+  const box = document.getElementById("optsBox");
+  box.innerHTML = "";
+  const nextBtn = document.getElementById("nextBtn");
+  nextBtn.disabled = true;
+  nextBtn.textContent = state.idx === state.order.length - 1 ? "Завершити тест" : "Далі";
+
+  item.opts.forEach((o, i) => {
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.textContent = o.text;
+    btn.onclick = () => {
+      item.picked = i;
+      [...box.children].forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      nextBtn.disabled = false;
+    };
+    box.appendChild(btn);
+  });
+}
+
+document.getElementById("nextBtn").onclick = () => {
+  if (state.idx < state.order.length - 1) {
+    state.idx++;
+    renderQ();
+  } else {
+    showResults();
+  }
+};
+
+function showResults() {
+  document.getElementById("quizBox").classList.add("hidden");
+  document.getElementById("resBox").classList.remove("hidden");
+  let pts = 0, okCnt = 0;
+  const tbody = document.getElementById("resRows");
+  tbody.innerHTML = "";
+
+  state.order.forEach((item, i) => {
+    const q = QUESTIONS[item.qi];
+    const picked = item.opts[item.picked];
+    const isOk = picked && picked.ok;
+    if (isOk) { pts += 2; okCnt++; }
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${i + 1}</td>
+      <td>${q.t}</td>
+      <td>${q.q}<div class="muted">Коректно: ${q.a} (${q.note})</div></td>
+      <td>${picked ? picked.text : "—"}</td>
+      <td class="${isOk ? "ok" : "bad"}">${isOk ? "2/2" : "0/2"}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const maxPts = state.order.length * 2;
+  const pct = Math.round((pts / maxPts) * 100);
+  document.getElementById("summaryBox").innerHTML = `
+    <p><strong>Курсант:</strong> ${state.name} | <strong>Група:</strong> ${state.group}</p>
+    <p><strong>Результат:</strong> ${okCnt}/${state.order.length} (${pct}%) | <strong>Бали:</strong> ${pts}/${maxPts}</p>
+  `;
+}
+
+document.getElementById("restartBtn").onclick = () => {
+  document.getElementById("resBox").classList.add("hidden");
+  document.getElementById("regBox").classList.remove("hidden");
+};
+
+window.addEventListener("beforeunload", e => {
+  if (!document.getElementById("quizBox").classList.contains("hidden")) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+</script>
+</body>
+</html>
